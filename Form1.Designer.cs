@@ -30,15 +30,16 @@
         {
             listBox1 = new ListBox();
             button1 = new Button();
+            comboBox1 = new ComboBox();
             SuspendLayout();
             // 
             // listBox1
             // 
             listBox1.Font = new Font("Segoe UI", 14.25F, FontStyle.Regular, GraphicsUnit.Point, 204);
             listBox1.FormattingEnabled = true;
-            listBox1.Location = new Point(12, 12);
+            listBox1.Location = new Point(12, 47);
             listBox1.Name = "listBox1";
-            listBox1.Size = new Size(776, 329);
+            listBox1.Size = new Size(776, 304);
             listBox1.TabIndex = 0;
             // 
             // button1
@@ -52,11 +53,23 @@
             button1.UseVisualStyleBackColor = true;
             button1.Click += button1_Click;
             // 
+            // comboBox1
+            // 
+            comboBox1.Font = new Font("Segoe UI", 14.25F, FontStyle.Regular, GraphicsUnit.Point, 204);
+            comboBox1.FormattingEnabled = true;
+            comboBox1.Items.AddRange(new object[] { "Текущий пользователь", "Во всех пользователей" });
+            comboBox1.Location = new Point(12, 8);
+            comboBox1.Name = "comboBox1";
+            comboBox1.Size = new Size(765, 33);
+            comboBox1.TabIndex = 2;
+            comboBox1.SelectedIndexChanged += comboBox1_SelectedIndexChanged;
+            // 
             // Form1
             // 
             AutoScaleDimensions = new SizeF(7F, 15F);
             AutoScaleMode = AutoScaleMode.Font;
             ClientSize = new Size(800, 450);
+            Controls.Add(comboBox1);
             Controls.Add(button1);
             Controls.Add(listBox1);
             Name = "Form1";
@@ -69,5 +82,6 @@
 
         private ListBox listBox1;
         private Button button1;
+        private ComboBox comboBox1;
     }
 }

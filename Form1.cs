@@ -1,4 +1,5 @@
 using System.Diagnostics;
+using static System.Windows.Forms.VisualStyles.VisualStyleElement;
 
 namespace delit_microsoft
 {
@@ -11,13 +12,20 @@ namespace delit_microsoft
 
         private void Form1_Load(object sender, EventArgs e)
         {
+            comboBox1.SelectedIndex = 0;
             spisok_vicrosoft();
+            comboBox1.DropDownStyle = ComboBoxStyle.DropDownList;
+
         }
         private async void spisok_vicrosoft()
         {
             button1.Enabled = false; // если есть кнопка, блокируйте её на время загрузки
             listBox1.Items.Clear();
-
+            string cmd;
+            if (comboBox1.Text == "Текущий пользователь")
+                cmd = "-NoProfile -Command \"Get-AppxPackage | Select-Object -ExpandProperty Name\"";
+            else
+                cmd = "-NoProfile -Command \"Get-AppxPackage -AllUsers | Select-Object -ExpandProperty Name\"";
             try
             {
                 string output = await Task.Run(() =>
@@ -25,7 +33,7 @@ namespace delit_microsoft
                     var psi = new ProcessStartInfo
                     {
                         FileName = "powershell",
-                        Arguments = "-NoProfile -Command \"Get-AppxPackage | Select-Object -ExpandProperty Name\"",
+                        Arguments = cmd,
                         UseShellExecute = false,
                         CreateNoWindow = true,
                         RedirectStandardOutput = true,
@@ -75,6 +83,14 @@ namespace delit_microsoft
         "Подтверждение", MessageBoxButtons.YesNo, MessageBoxIcon.Warning);
             if (confirm != DialogResult.Yes) return;
             button1.Enabled = false;
+            string cmd;
+            if (comboBox1.Text == "Текущий пользователь")
+                cmd = $"/command Get-AppxPackage '{packageName}' | Remove-AppxPackage";
+            else
+                cmd = "-NoProfile -ExecutionPolicy Bypass -Command " +
+                    "\"[Console]::OutputEncoding=[System.Text.Encoding]::UTF8; " +
+                    $"Get-AppxPackage -AllUsers -Name *{packageName}* | " +
+                    "Remove-AppxPackage -AllUsers\"";
             try
             {
                 string result = await Task.Run(() =>
@@ -82,7 +98,7 @@ namespace delit_microsoft
                     Process process = Process.Start(new ProcessStartInfo
                     {
                         FileName = "powershell",
-                        Arguments = $"/command Get-AppxPackage '{packageName}' | Remove-AppxPackage",
+                        Arguments = cmd,
                         UseShellExecute = false,
                         CreateNoWindow = true,
                         RedirectStandardOutput = true,
@@ -109,7 +125,12 @@ namespace delit_microsoft
                 button1.Enabled = true;
                 spisok_vicrosoft();
             }
-            
+
+        }
+
+        private void comboBox1_SelectedIndexChanged(object sender, EventArgs e)
+        {
+            spisok_vicrosoft();
         }
     }
 }
