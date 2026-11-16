@@ -13,49 +13,103 @@ namespace delit_microsoft
         {
             spisok_vicrosoft();
         }
-
-        private void spisok_vicrosoft()
+        private async void spisok_vicrosoft()
         {
-            Process process = Process.Start(new ProcessStartInfo
-            {
-                FileName = "powershell",
-                Arguments = "/command get-appxpackage | ft name",
-                UseShellExecute = false,
-                CreateNoWindow = true,
-                RedirectStandardOutput = true
-            });
+            button1.Enabled = false; // если есть кнопка, блокируйте её на время загрузки
             listBox1.Items.Clear();
-            foreach (string line in process.StandardOutput.ReadToEnd().Split('\n'))
+
+            try
             {
-                string trimmed = line.TrimEnd('\r').Trim();
-                if (!string.IsNullOrEmpty(trimmed))
-                    listBox1.Items.Add(trimmed);
+                string output = await Task.Run(() =>
+                {
+                    var psi = new ProcessStartInfo
+                    {
+                        FileName = "powershell",
+                        Arguments = "-NoProfile -Command \"Get-AppxPackage | Select-Object -ExpandProperty Name\"",
+                        UseShellExecute = false,
+                        CreateNoWindow = true,
+                        RedirectStandardOutput = true,
+                        RedirectStandardError = true
+                    };
+
+                    using var process = Process.Start(psi)!;
+                    var errorTask = process.StandardError.ReadToEndAsync();
+                    string outText = process.StandardOutput.ReadToEnd();
+                    process.WaitForExit();
+                    string errText = errorTask.Result;
+
+                    if (process.ExitCode != 0 || !string.IsNullOrWhiteSpace(errText))
+                        throw new Exception(errText.Length > 0 ? errText : $"Код выхода: {process.ExitCode}");
+
+                    return outText;
+                });
+
+                foreach (string line in output.Split(new[] { '\n', '\r' }, StringSplitOptions.RemoveEmptyEntries))
+                {
+                    string trimmed = line.Trim();
+                    if (!string.IsNullOrEmpty(trimmed))
+                        listBox1.Items.Add(trimmed);
+                }
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show("Ошибка при получении списка: " + ex.Message, "Ошибка",
+                    MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
+            finally
+            {
+                button1.Enabled = true;
             }
         }
 
-        private void button1_Click(object sender, EventArgs e)
+        private async void button1_Click(object sender, EventArgs e)
         {
-            string packageName = listBox1.SelectedItem.ToString()!;
+            if (listBox1.SelectedItem is not string packageName || string.IsNullOrWhiteSpace(packageName))
+            {
+                MessageBox.Show("Выберите пакет в списке.", "Нет выбора",
+                    MessageBoxButtons.OK, MessageBoxIcon.Information);
+                return;
+            }
             var confirm = MessageBox.Show(
         $"Удалить пакет \"{packageName}\"?",
         "Подтверждение", MessageBoxButtons.YesNo, MessageBoxIcon.Warning);
             if (confirm != DialogResult.Yes) return;
-            Process process = Process.Start(new ProcessStartInfo
+            button1.Enabled = false;
+            try
             {
-                FileName = "powershell",
-                Arguments = $"/command Get-AppxPackage '{packageName}' | Remove-AppxPackage",
-                UseShellExecute = false,
-                CreateNoWindow = true,
-                RedirectStandardOutput = true,
-                RedirectStandardError = true
-            });
-            string output = process.StandardOutput.ReadToEnd();
-            string error = process.StandardError.ReadToEnd();
-            process.WaitForExit();   // <-- ключевой момент: ждём завершения
+                string result = await Task.Run(() =>
+                {
+                    Process process = Process.Start(new ProcessStartInfo
+                    {
+                        FileName = "powershell",
+                        Arguments = $"/command Get-AppxPackage '{packageName}' | Remove-AppxPackage",
+                        UseShellExecute = false,
+                        CreateNoWindow = true,
+                        RedirectStandardOutput = true,
+                        RedirectStandardError = true
+                    });
+                    string output = process.StandardOutput.ReadToEnd();
+                    var error = process.StandardError.ReadToEndAsync();
+                    process.WaitForExit();   // <-- ключевой момент: ждём завершения
 
-            if (!string.IsNullOrWhiteSpace(error))
-                MessageBox.Show("Ошибка:\n" + error);
-            spisok_vicrosoft();
+                    if (process.ExitCode != 0 || !string.IsNullOrWhiteSpace(error.Result))
+                        return "Ошибка:\n" + (error.Result.Length > 0 ? error : $"код выхода {process.ExitCode}");
+                    return output.Length > 0 ? output : "Пакет удалён.";
+                });
+                MessageBox.Show(result, "Результат", MessageBoxButtons.OK,
+                result.StartsWith("Ошибка") ? MessageBoxIcon.Error : MessageBoxIcon.Information);
+            }
+            catch (Exception ex)
+            {
+                MessageBox.Show("Не удалось запустить процесс: " + ex.Message, "Ошибка",
+                    MessageBoxButtons.OK, MessageBoxIcon.Error);
+            }
+            finally
+            {
+                button1.Enabled = true;
+                spisok_vicrosoft();
+            }
+            
         }
     }
 }
