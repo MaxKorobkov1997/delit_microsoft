@@ -125,6 +125,7 @@ namespace delit_microsoft
             {
                 button1.Enabled = true;
                 spisok_vicrosoft();
+                SearchAndFilterItems(textBox1.Text);
             }
 
         }
