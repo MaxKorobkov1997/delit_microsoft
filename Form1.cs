@@ -15,7 +15,7 @@ namespace delit_microsoft
             comboBox1.SelectedIndex = 0;
             spisok_vicrosoft();
             comboBox1.DropDownStyle = ComboBoxStyle.DropDownList;
-
+            
         }
         private async void spisok_vicrosoft()
         {
@@ -67,6 +67,7 @@ namespace delit_microsoft
             finally
             {
                 button1.Enabled = true;
+                SaveInitialItems();
             }
         }
 
@@ -132,5 +133,49 @@ namespace delit_microsoft
         {
             spisok_vicrosoft();
         }
+
+        private void textBox1_TextChanged(object sender, EventArgs e)
+        {
+            SearchAndFilterItems(textBox1.Text);
+        }
+
+        // Поле уровня класса для хранения всех исходных элементов списка
+        private List<object> _allItems = new List<object>();
+
+        // Вызовите этот метод один раз после первоначальной загрузки данных в listBox1
+        private void SaveInitialItems()
+        {
+            _allItems = listBox1.Items.Cast<object>().ToList();
+        }
+
+        private void SearchAndFilterItems(string searchText)
+        {
+            // Снимаем текущее выделение
+            listBox1.ClearSelected();
+
+            // Начинаем массовое обновление, чтобы список не мерцал при перерисовке
+            listBox1.BeginUpdate();
+            listBox1.Items.Clear();
+
+            if (string.IsNullOrEmpty(searchText))
+            {
+                // Если строка поиска пуста, возвращаем все исходные элементы
+               listBox1.Items.AddRange(_allItems.ToArray());
+            }
+            else
+            {
+                // Фильтруем элементы без учета регистра
+                foreach (var item in _allItems)
+                {
+                    if (item != null && item.ToString().IndexOf(searchText, StringComparison.OrdinalIgnoreCase) != -1)
+                    {
+                        listBox1.Items.Add(item);
+                    }
+                }
+            }
+
+            listBox1.EndUpdate();
+        }
+
     }
 }
